@@ -1,0 +1,11 @@
+# Opens a pull request when a pinned action has a newer version.
+# The tests run on each of those pull requests before anything is merged.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

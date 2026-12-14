@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# The run's token can only read the code.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # A real SQL Server, started for this run and thrown away after it.
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_PID: Developer
+          # Not a secret: it is the password of a database that exists only inside this run,
+          # on a machine nothing else can reach, and is destroyed when the run ends.
+          MSSQL_SA_PASSWORD: Throwaway-CI-only-2026
+        ports:
+          - 1433:1433
+
+    env:
+      MSSQL_SA_PASSWORD: Throwaway-CI-only-2026   # the same throwaway value, for the tests
+
+    steps:
+      # Every action is pinned to an exact commit, so a changed tag cannot change what runs here.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install the test tools
+        run: pip install -r requirements-dev.txt
+
+      # The tests wait for the server themselves, so no sleep is needed here.
+      - name: Run every pattern against SQL Server
+        run: pytest -v
